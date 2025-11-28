@@ -1,0 +1,249 @@
+@{
+    ViewData["Title"] = "About";
+}
+
+<style>
+    .about-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .about-container h2 {
+        color: #667eea;
+        margin-bottom: 15px;
+        font-size: 24px;
+    }
+
+    .about-container h3 {
+        color: #333;
+        margin-top: 30px;
+        margin-bottom: 12px;
+        font-size: 18px;
+    }
+
+    .about-container p {
+        color: #555;
+        line-height: 1.8;
+        margin-bottom: 15px;
+    }
+
+    .feature-list {
+        list-style: none;
+        padding: 0;
+    }
+
+    .feature-list li {
+        padding: 12px 0;
+        padding-left: 30px;
+        position: relative;
+        color: #555;
+    }
+
+    .feature-list li::before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        color: #667eea;
+        font-weight: bold;
+        font-size: 18px;
+    }
+
+    .architecture-diagram {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin: 25px 0;
+        font-family: 'Courier New', monospace;
+        font-size: 13px;
+        overflow-x: auto;
+        border: 1px solid #e0e0e0;
+    }
+
+    .tech-stack {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin: 25px 0;
+    }
+
+    .tech-item {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+    }
+
+    .tech-item strong {
+        color: #667eea;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .tech-item span {
+        color: #666;
+        font-size: 14px;
+    }
+
+    .link-button {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 12px 25px;
+        border-radius: 8px;
+        text-decoration: none;
+        margin-top: 15px;
+        transition: transform 0.2s ease;
+    }
+
+    .link-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+</style>
+
+<div class="about-container">
+    <h2>About n8n LLM Integration</h2>
+    <p>
+        This is a production-ready demonstration of integrating n8n workflow automation with AI Language Models,
+        consumed through a professional ASP.NET Core MVC web application.
+    </p>
+
+    <h3>What is This Project?</h3>
+    <p>
+        This application showcases a complete enterprise-grade architecture for automating AI interactions.
+        It leverages n8n's powerful workflow capabilities to create a scalable, maintainable, and secure
+        bridge between user inputs and Large Language Models (LLMs) like GPT-4, Claude, or custom models.
+    </p>
+
+    <h3>Key Features</h3>
+    <ul class="feature-list">
+        <li>Professional n8n workflow with 8 specialized nodes (validation, LLM processing, error handling, logging)</li>
+        <li>Clean MVC architecture with proper separation of concerns</li>
+        <li>IHttpClientFactory pattern for optimal HTTP connection management</li>
+        <li>Comprehensive async/await implementation for non-blocking I/O</li>
+        <li>Structured logging with Serilog for monitoring and debugging</li>
+        <li>Retry logic with exponential backoff for transient failures</li>
+        <li>Input validation and sanitization at multiple layers</li>
+        <li>Responsive, modern UI with real-time loading indicators</li>
+        <li>Detailed metadata tracking (tokens, processing time, model used)</li>
+        <li>Environment-based configuration management</li>
+    </ul>
+
+    <h3>Architecture Flow</h3>
+    <div class="architecture-diagram">
+<pre>
+┌─────────────────────────────────────────────────────────────┐
+│                    ARCHITECTURE OVERVIEW                     │
+└─────────────────────────────────────────────────────────────┘
+
+[User Browser]
+      │
+      │ HTTP POST (Form Submission)
+      ↓
+[WorkflowController]
+      │
+      │ Validates & Sanitizes Input
+      ↓
+[WorkflowService]
+      │
+      │ HTTPClient with Retry Logic
+      ↓
+[n8n Webhook Endpoint]
+      │
+      ├─→ [Validation Node] → Check input integrity
+      │
+      ├─→ [LLM Node] → Process with OpenAI/Anthropic API
+      │
+      ├─→ [Format Node] → Structure response with metadata
+      │
+      └─→ [Response Node] → Return JSON
+      │
+      ↓
+[WorkflowService]
+      │
+      │ Deserialize & Map Response
+      ↓
+[WorkflowController]
+      │
+      │ Render Result View
+      ↓
+[User Browser] - Display formatted AI response
+</pre>
+    </div>
+
+    <h3>Technology Stack</h3>
+    <div class="tech-stack">
+        <div class="tech-item">
+            <strong>Backend Framework</strong>
+            <span>ASP.NET Core 8.0 MVC</span>
+        </div>
+        <div class="tech-item">
+            <strong>Language</strong>
+            <span>C# 12 (.NET 8)</span>
+        </div>
+        <div class="tech-item">
+            <strong>Workflow Engine</strong>
+            <span>n8n (self-hosted or cloud)</span>
+        </div>
+        <div class="tech-item">
+            <strong>LLM Integration</strong>
+            <span>OpenAI API / Anthropic / OpenRouter</span>
+        </div>
+        <div class="tech-item">
+            <strong>Logging</strong>
+            <span>Serilog with structured logs</span>
+        </div>
+        <div class="tech-item">
+            <strong>HTTP Client</strong>
+            <span>IHttpClientFactory pattern</span>
+        </div>
+    </div>
+
+    <h3>Design Patterns Used</h3>
+    <ul class="feature-list">
+        <li><strong>MVC Pattern:</strong> Separation of concerns between Models, Views, and Controllers</li>
+        <li><strong>Repository Pattern:</strong> Service layer abstracts data access and external API calls</li>
+        <li><strong>Dependency Injection:</strong> Loose coupling through ASP.NET Core DI container</li>
+        <li><strong>Options Pattern:</strong> Type-safe configuration management</li>
+        <li><strong>Retry Pattern:</strong> Exponential backoff for transient failures</li>
+        <li><strong>Factory Pattern:</strong> IHttpClientFactory for HttpClient lifecycle management</li>
+    </ul>
+
+    <h3>Why n8n?</h3>
+    <p>
+        n8n is a powerful workflow automation tool that provides:
+    </p>
+    <ul class="feature-list">
+        <li>Visual workflow editor for easy modifications without code changes</li>
+        <li>200+ pre-built integrations with popular services</li>
+        <li>Self-hosted option for complete data control and privacy</li>
+        <li>Built-in error handling and retry mechanisms</li>
+        <li>Execution history and debugging capabilities</li>
+        <li>Scalable architecture for enterprise workloads</li>
+    </ul>
+
+    <h3>Security Considerations</h3>
+    <ul class="feature-list">
+        <li>API keys stored in environment variables, never in code</li>
+        <li>Input validation at controller and service levels</li>
+        <li>HTTPS required for production deployments</li>
+        <li>Anti-forgery tokens on form submissions</li>
+        <li>Request timeout limits to prevent resource exhaustion</li>
+        <li>Structured logging excludes sensitive data</li>
+    </ul>
+
+    <h3>Learn More</h3>
+    <p>
+        Explore the codebase to see professional implementations of:
+    </p>
+    <ul class="feature-list">
+        <li>Clean code principles and SOLID architecture</li>
+        <li>Comprehensive XML documentation on all public APIs</li>
+        <li>Proper exception handling with user-friendly error messages</li>
+        <li>Production-ready logging and monitoring hooks</li>
+        <li>Responsive UI design with modern CSS</li>
+    </ul>
+
+    <a href="https://n8n.io" target="_blank" class="link-button">Learn More About n8n</a>
+    <a href="https://docs.n8n.io" target="_blank" class="link-button">n8n Documentation</a>
+</div>

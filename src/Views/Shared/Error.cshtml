@@ -1,0 +1,55 @@
+@{
+    ViewData["Title"] = "Error";
+}
+
+<style>
+    .error-container {
+        max-width: 600px;
+        margin: 50px auto;
+        text-align: center;
+    }
+
+    .error-icon {
+        font-size: 72px;
+        color: #e74c3c;
+        margin-bottom: 20px;
+    }
+
+    .error-container h2 {
+        color: #333;
+        margin-bottom: 15px;
+    }
+
+    .error-container p {
+        color: #666;
+        line-height: 1.6;
+        margin-bottom: 30px;
+    }
+
+    .error-btn {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 12px 30px;
+        border-radius: 8px;
+        text-decoration: none;
+        transition: transform 0.2s ease;
+    }
+
+    .error-btn:hover {
+        transform: translateY(-2px);
+    }
+</style>
+
+<div class="error-container">
+    <div class="error-icon">⚠️</div>
+    <h2>Oops! Something went wrong</h2>
+    <p>
+        An unexpected error occurred while processing your request.
+        Our team has been notified and is working to fix the issue.
+    </p>
+    <p>
+        Please try again later or contact support if the problem persists.
+    </p>
+    <a href="@Url.Action("Index", "Workflow")" class="error-btn">Return to Home</a>
+</div>

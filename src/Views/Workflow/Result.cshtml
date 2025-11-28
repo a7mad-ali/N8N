@@ -1,0 +1,299 @@
+@model N8N.Task.WorkflowResponse
+@{
+    ViewData["Title"] = "Query Result";
+}
+
+<style>
+    .result-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .result-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #e0e0e0;
+    }
+
+    .success-icon {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+        margin-right: 20px;
+    }
+
+    .result-header h2 {
+        color: #333;
+        margin: 0;
+        font-size: 24px;
+    }
+
+    .result-header .request-id {
+        font-size: 12px;
+        color: #999;
+        margin-top: 5px;
+    }
+
+    .query-section,
+    .response-section,
+    .metadata-section {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 25px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .section-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #667eea;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 12px;
+    }
+
+    .query-text {
+        background: white;
+        padding: 15px 20px;
+        border-radius: 8px;
+        color: #555;
+        font-size: 15px;
+        line-height: 1.6;
+        border-left: 4px solid #667eea;
+    }
+
+    .response-text {
+        background: white;
+        padding: 20px 25px;
+        border-radius: 8px;
+        color: #333;
+        font-size: 15px;
+        line-height: 1.8;
+        border-left: 4px solid #764ba2;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+    }
+
+    .metadata-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-top: 15px;
+    }
+
+    .metadata-item {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .metadata-label {
+        font-size: 12px;
+        color: #999;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 5px;
+    }
+
+    .metadata-value {
+        font-size: 18px;
+        font-weight: 600;
+        color: #333;
+    }
+
+    .metadata-value.highlight {
+        color: #667eea;
+    }
+
+    .token-breakdown {
+        display: flex;
+        gap: 15px;
+        margin-top: 10px;
+        font-size: 13px;
+    }
+
+    .token-breakdown span {
+        color: #666;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 15px;
+        margin-top: 30px;
+        justify-content: center;
+    }
+
+    .btn {
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: inline-block;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-secondary {
+        background: white;
+        color: #667eea;
+        border: 2px solid #667eea;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .copy-btn {
+        background: #f8f9fa;
+        color: #667eea;
+        border: 1px solid #e0e0e0;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        margin-top: 10px;
+    }
+
+    .copy-btn:hover {
+        background: #667eea;
+        color: white;
+    }
+
+    .copy-btn.copied {
+        background: #27ae60;
+        color: white;
+        border-color: #27ae60;
+    }
+
+    @@media (max-width: 768px) {
+        .result-header {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .success-icon {
+            margin-right: 0;
+            margin-bottom: 15px;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+
+        .btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="result-container">
+    <div class="result-header">
+        <div class="success-icon">✓</div>
+        <div>
+            <h2>Query Processed Successfully</h2>
+            <div class="request-id">Request ID: @Model.RequestId</div>
+        </div>
+    </div>
+
+    <div class="query-section">
+        <div class="section-title">Your Query</div>
+        <div class="query-text">@Model.Query</div>
+    </div>
+
+    <div class="response-section">
+        <div class="section-title">AI Response</div>
+        <div class="response-text" id="responseText">@Model.Response</div>
+        <button class="copy-btn" id="copyBtn" onclick="copyResponse()">📋 Copy Response</button>
+    </div>
+
+    @if (Model.Metadata != null)
+    {
+        <div class="metadata-section">
+            <div class="section-title">Processing Metadata</div>
+            <div class="metadata-grid">
+                <div class="metadata-item">
+                    <div class="metadata-label">Model Used</div>
+                    <div class="metadata-value highlight">@Model.Metadata.Model</div>
+                </div>
+
+                <div class="metadata-item">
+                    <div class="metadata-label">Processing Time</div>
+                    <div class="metadata-value">@Model.Metadata.ProcessingTimeFormatted</div>
+                </div>
+
+                <div class="metadata-item">
+                    <div class="metadata-label">Total Tokens Used</div>
+                    <div class="metadata-value highlight">@Model.Metadata.TokensUsed.Total</div>
+                    <div class="token-breakdown">
+                        <span>Prompt: @Model.Metadata.TokensUsed.Prompt</span>
+                        <span>Completion: @Model.Metadata.TokensUsed.Completion</span>
+                    </div>
+                </div>
+
+                <div class="metadata-item">
+                    <div class="metadata-label">Context</div>
+                    <div class="metadata-value">@Model.Metadata.Context</div>
+                </div>
+
+                <div class="metadata-item">
+                    <div class="metadata-label">Timestamp</div>
+                    <div class="metadata-value" style="font-size: 13px;">
+                        @DateTime.Parse(Model.Metadata.Timestamp).ToString("yyyy-MM-dd HH:mm:ss")
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="action-buttons">
+        <a href="@Url.Action("Index", "Workflow")" class="btn btn-primary">Ask Another Question</a>
+        <button onclick="window.print()" class="btn btn-secondary">Print Result</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function copyResponse() {
+            const responseText = document.getElementById('responseText').textContent;
+            const copyBtn = document.getElementById('copyBtn');
+
+            navigator.clipboard.writeText(responseText).then(function() {
+                // Success feedback
+                copyBtn.textContent = '✓ Copied!';
+                copyBtn.classList.add('copied');
+
+                setTimeout(function() {
+                    copyBtn.textContent = '📋 Copy Response';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            }).catch(function(err) {
+                console.error('Failed to copy text: ', err);
+                alert('Failed to copy. Please select and copy manually.');
+            });
+        }
+
+        // Print styles
+        window.addEventListener('beforeprint', function() {
+            document.body.style.background = 'white';
+        });
+    </script>
+}

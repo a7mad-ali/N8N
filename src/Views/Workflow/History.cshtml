@@ -1,0 +1,35 @@
+@model List<N8N.Task.WorkflowResponse>
+@{
+    ViewData["Title"] = "Request History";
+}
+
+<h2>Request History</h2>
+@if (Model == null || !Model.Any())
+{
+    <div>No history available.</div>
+}
+else
+{
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Query</th>
+                <th>Response</th>
+                <th>Success</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Query</td>
+                <td>@item.Response</td>
+                <td>@item.Success</td>
+                <td>@item.Metadata?.Timestamp</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+<a href="@Url.Action("Index", "Workflow")" class="btn btn-primary">Back to Query</a>

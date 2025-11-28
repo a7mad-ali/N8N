@@ -1,0 +1,230 @@
+{
+  "name": "LLM Query Processor with Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "llm-query",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-node-1",
+      "name": "Webhook - Receive Query",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "llm-query-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input Validation and Data Transformation Node\n// This node ensures data integrity before LLM processing\n\nconst inputData = $input.all();\nconst results = [];\n\nfor (const item of inputData) {\n  const body = item.json.body || item.json;\n  \n  // Validate required fields\n  if (!body.query || typeof body.query !== 'string') {\n    results.push({\n      json: {\n        error: true,\n        message: 'Invalid input: query field is required and must be a string',\n        timestamp: new Date().toISOString()\n      }\n    });\n    continue;\n  }\n  \n  // Validate query length\n  if (body.query.length === 0 || body.query.length > 4000) {\n    results.push({\n      json: {\n        error: true,\n        message: 'Query length must be between 1 and 4000 characters',\n        timestamp: new Date().toISOString()\n      }\n    });\n    continue;\n  }\n  \n  // Sanitize and prepare data for LLM\n  const sanitizedQuery = body.query.trim();\n  const userContext = body.context || 'general';\n  const maxTokens = body.maxTokens || 500;\n  const temperature = body.temperature || 0.7;\n  \n  // Construct validated payload\n  results.push({\n    json: {\n      query: sanitizedQuery,\n      context: userContext,\n      maxTokens: Math.min(Math.max(maxTokens, 50), 2000),\n      temperature: Math.min(Math.max(temperature, 0), 1),\n      requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,\n      timestamp: new Date().toISOString(),\n      validated: true\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "validation-node-2",
+      "name": "Validate & Transform Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.error }}",
+              "operation": "notExists"
+            }
+          ]
+        }
+      },
+      "id": "if-node-3",
+      "name": "Check Validation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "operation": "create",
+        "model": "={{ $env.LLM_MODEL || 'gpt-4' }}",
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a helpful AI assistant. Provide clear, accurate, and professional responses based on the user's query and context."
+            },
+            {
+              "role": "user",
+              "content": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": "={{ $json.maxTokens }}",
+          "temperature": "={{ $json.temperature }}"
+        }
+      },
+      "id": "llm-node-4",
+      "name": "LLM - Process Query",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [850, 200],
+      "credentials": {
+        "openAiApi": {
+          "id": "1",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Response Formatting and Enrichment Node\n// Structures the LLM response with metadata\n\nconst items = $input.all();\nconst results = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const llmResponse = items[i].json;\n  const originalRequest = $node['Validate & Transform Input'].json;\n  \n  // Extract LLM response content\n  const aiMessage = llmResponse.choices?.[0]?.message?.content || \n                    llmResponse.message?.content || \n                    'No response generated';\n  \n  // Get usage statistics if available\n  const usage = llmResponse.usage || {};\n  \n  // Construct professional response object\n  const formattedResponse = {\n    success: true,\n    requestId: originalRequest.requestId,\n    query: originalRequest.query,\n    response: aiMessage,\n    metadata: {\n      model: llmResponse.model || $env.LLM_MODEL || 'gpt-4',\n      tokensUsed: {\n        prompt: usage.prompt_tokens || 0,\n        completion: usage.completion_tokens || 0,\n        total: usage.total_tokens || 0\n      },\n      processingTime: new Date() - new Date(originalRequest.timestamp),\n      timestamp: new Date().toISOString(),\n      context: originalRequest.context\n    }\n  };\n  \n  results.push({ json: formattedResponse });\n}\n\nreturn results;"
+      },
+      "id": "format-node-5",
+      "name": "Format LLM Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Error Response Formatter\n// Creates consistent error response structure\n\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const errorData = item.json;\n  \n  results.push({\n    json: {\n      success: false,\n      error: {\n        message: errorData.message || 'Validation failed',\n        code: 'VALIDATION_ERROR',\n        timestamp: errorData.timestamp || new Date().toISOString()\n      },\n      requestId: errorData.requestId || `err_${Date.now()}`,\n      response: null\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "error-format-node-6",
+      "name": "Format Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [850, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "X-Request-ID",
+                "value": "={{ $json.requestId }}"
+              }
+            ]
+          },
+          "responseCode": "={{ $json.success ? 200 : 400 }}"
+        }
+      },
+      "id": "response-node-7",
+      "name": "Send Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Logging Node - Records all transactions\n// In production, send to external logging service\n\nconst items = $input.all();\n\nfor (const item of items) {\n  const logEntry = {\n    timestamp: new Date().toISOString(),\n    requestId: item.json.requestId,\n    success: item.json.success,\n    query: item.json.query?.substring(0, 100), // Log first 100 chars only\n    responseLength: item.json.response?.length || 0,\n    tokensUsed: item.json.metadata?.tokensUsed?.total || 0\n  };\n  \n  console.log('[N8N Workflow Log]', JSON.stringify(logEntry));\n}\n\nreturn items;"
+      },
+      "id": "logging-node-8",
+      "name": "Log Transaction",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 400]
+    }
+  ],
+  "connections": {
+    "Webhook - Receive Query": {
+      "main": [
+        [
+          {
+            "node": "Validate & Transform Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Transform Input": {
+      "main": [
+        [
+          {
+            "node": "Check Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Validation": {
+      "main": [
+        [
+          {
+            "node": "LLM - Process Query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM - Process Query": {
+      "main": [
+        [
+          {
+            "node": "Format LLM Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format LLM Response": {
+      "main": [
+        [
+          {
+            "node": "Log Transaction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Response": {
+      "main": [
+        [
+          {
+            "node": "Log Transaction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Transaction": {
+      "main": [
+        [
+          {
+            "node": "Send Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2025-01-26T00:00:00.000Z",
+  "versionId": "1"
+}
